@@ -1,0 +1,8 @@
+#!/bin/bash
+# Show current system power draw in watts
+# Reads voltage and current from a battery in /sys/class/power_supply/
+
+BAT="${POWER_DRAW_BAT:-/sys/class/power_supply/BAT1}"
+V=$(cat "$BAT/voltage_now")
+I=$(cat "$BAT/current_now")
+python3 -c "print(f'{$V/1e6 * $I/1e6:.1f}')"

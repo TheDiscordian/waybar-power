@@ -1,0 +1,34 @@
+#!/bin/bash
+# Waybar custom module: power draw in watts
+# Reads from /sys/class/power_supply/ and outputs JSON for Waybar.
+
+BAT="${POWER_DRAW_BAT:-/sys/class/power_supply/BAT1}"
+V=$(cat "$BAT/voltage_now")
+I=$(cat "$BAT/current_now")
+STATUS=$(cat "$BAT/status")
+WATTS=$(python3 -c "print(f'{$V/1e6 * $I/1e6:.1f}')")
+
+if [ "$STATUS" = "Charging" ]; then
+    printf '{"text": "⚡ Charging", "tooltip": "Charging", "class": "charging"}\n'
+elif [ "$STATUS" = "Full" ] || [ "$STATUS" = "Not charging" ]; then
+    printf '{"text": "🔌 Full", "tooltip": "Fully charged", "class": "full"}\n'
+else
+    W_INT=$(python3 -c "print(int($V/1e6 * $I/1e6))")
+    if [ "$W_INT" -lt 10 ]; then
+        ICON="💤"
+        CLASS="idle"
+    elif [ "$W_INT" -lt 20 ]; then
+        ICON="🐌"
+        CLASS="low"
+    elif [ "$W_INT" -lt 35 ]; then
+        ICON="🚶"
+        CLASS="medium"
+    elif [ "$W_INT" -lt 50 ]; then
+        ICON="🐎"
+        CLASS="high"
+    else
+        ICON="🏎️"
+        CLASS="extreme"
+    fi
+    printf '{"text": "%s %sW", "tooltip": "Discharging at %sW", "class": "%s"}\n' "$ICON" "$WATTS" "$WATTS" "$CLASS"
+fi
